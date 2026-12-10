@@ -40,8 +40,8 @@
     "rolldown": "1.2.11"
   },
   "devDependencies": {
-    "@babylonjs-toolkit/kie": "^1.0.1",
-    "@babylonjs-toolkit/server": "9.38.101",
+    "@codewrx/kie-image-mcp": "^1.0.1",
+    "@codewrx/web-game-server": "1.0.1",
     "@eslint/js": "^10.0.1",
     "@rolldown/binding-wasm32-wasi": "1.2.11",
     "@types/node": "^24.12.2",

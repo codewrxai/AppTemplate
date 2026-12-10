@@ -24,5 +24,5 @@ DracoDecoder.DefaultConfiguration = { wasmUrl: "scripts/draco.js", wasmBinaryUrl
 and `draco.wasm` is the snapshot's `draco_decoder_gltf.wasm`.
 
 ---
-React UI Framework Documentation: https://raw.githubusercontent.com/babylontoolkit/agent/main/references/react-framework.md
+React UI Framework Documentation: https://raw.githubusercontent.com/codewrxai/agent/main/references/react-framework.md
 ---

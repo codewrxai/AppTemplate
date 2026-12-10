@@ -186,9 +186,9 @@ A manifest that arrives before its files, or a stale cached manifest, makes play
 
 ### Babylon Toolkit Starter Repositories (ES6)
 
-* **Default Starter Project**: `https://github.com/babylontoolkit/StarterAssets.git`
+* **Default Starter Project**: `https://github.com/codewrxai/StarterAssets.git`
 
-* **Next.js Starter Project**: `https://github.com/babylontoolkit/VercelAssets.git`
+* **Next.js Starter Project**: `https://github.com/codewrxai/VercelAssets.git`
 
 ---
 
