@@ -184,11 +184,10 @@ without writing anything (deploy scripts read `success` from `--format json`; `f
 
 A manifest that arrives before its files, or a stale cached manifest, makes players fetch files that do not match it.
 
-### Babylon Toolkit Starter Repositories (ES6)
+### Web Game Starter Repositories (ES6)
 
-* **Default Starter Project**: `https://github.com/codewrxai/StarterAssets.git`
-
-* **Next.js Starter Project**: `https://github.com/codewrxai/VercelAssets.git`
+* **Default Starter Project**: `https://github.com/codewrxai/AppTemplate.git`
+* **Other Game Engine Platforms**: `https://github.com/codewrxai/ThreeTemplate.git`, `https://github.com/codewrxai/UnityTemplate.git`, `https://github.com/codewrxai/UnrealTemplate.git`
 
 ---
 
