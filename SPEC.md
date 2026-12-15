@@ -21,6 +21,7 @@ organized and depend on each other._
 - `src/chrome/content-installer/` is a verbatim copy of ReactFramework `chrome/content-installer/` (10 files); its
   settings live in `src/config/contentInstaller.ts`, and `vite-content-installer.ts` serves/emits the worker and
   writes `bt-shell-manifest.json` at build.
+- `src/config/codewrx.ts` holds the codewrx badge settings (`SHOW_CODEWRX_BADGES`, `REMIX_REPOSITORY_URL`); `src/chrome/codewrx-badge.tsx` (with the pure `codewrx-badge-link.ts` and `codewrx-badge.css`) is rendered by `src/app.tsx` after the routes and shows on every page but `/play`. The four badge files are identical in all four starters.
 
 ## Game Systems  _(current-state — replace/merge)_
 _Each system, its responsibility, and its boundaries (what it owns vs. what it
@@ -55,6 +56,7 @@ styling, error handling, testing patterns actually used in this repo._
   lowercase, and the build fails if any output file — `public/` included — has an uppercase letter. The Babylon Toolkit
   Unity export lowercases the files it copies, so a mixed-case name would stop matching the page's request for it. Name
   new `public/` files and their references in lowercase.
+- The codewrx badge lives in `app.tsx`, never in Home: keep it when Home is redesigned, remove it only with `SHOW_CODEWRX_BADGES = false`, and keep the line `export const REMIX_REPOSITORY_URL: string = "…";` in that exact form, because Share writes it before it builds.
 
 ## Decisions  _(append-only log)_
 _Architectural decisions and their rationale — the "why", so future features don't

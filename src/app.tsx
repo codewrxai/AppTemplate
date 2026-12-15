@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { DefaultBabylonPreloader } from './chrome/loading';
 import { ReactRouterNavAdapter } from './routing/adapter';
+import { CodewrxBadge } from './chrome/codewrx-badge';
 import Home from './pages/Home';
 import { ContentInstallerProvider, ContentInstallOffer, ContentUpdateToast } from './chrome/content-installer';
 import { CONTENT_INSTALLER_OPTIONS } from './config/contentInstaller';
@@ -34,6 +35,7 @@ function App() {
             </Suspense>
           } />
         </Routes>
+        <CodewrxBadge />
        </ReactRouterNavAdapter>
       </BrowserRouter>
       <ContentUpdateToast />

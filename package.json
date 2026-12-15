@@ -12,7 +12,7 @@
     "start-server": "npm run build && npm run preview"
   },
   "dependencies": {
-    "@babylonjs-toolkit/next": "9.38.101",
+    "@babylonjs-toolkit/next": "9.38.110",
     "@babylonjs/addons": "9.38.1",
     "@babylonjs/core": "9.38.1",
     "@babylonjs/gui": "9.38.1",
@@ -45,8 +45,8 @@
     "@tybys/wasm-util": "0.10.4"
   },
   "devDependencies": {
-    "@codewrx/kie-image-mcp": "^1.0.8",
-    "@codewrx/web-game-server": "1.0.8",
+    "@codewrx/discord-game-server": "1.0.14",
+    "@codewrx/kie-image-mcp": "^1.0.14",
     "@eslint/js": "^10.0.1",
     "@rolldown/binding-wasm32-wasi": "1.2.11",
     "@types/node": "^24.12.2",

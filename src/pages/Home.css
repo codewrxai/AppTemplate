@@ -31,11 +31,8 @@
 .splash-footer {
   text-align: center;
   padding-top: 24px;
-
   a {
     color: var(--text);
-    text-decoration: none;
-
     &:hover {
       color: var(--accent);
     }

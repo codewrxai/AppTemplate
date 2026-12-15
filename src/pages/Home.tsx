@@ -13,7 +13,6 @@ function Home() {
   // The Download button appears only while the content installer runs (VITE_CONTENT_INSTALLER=on and supported here).
   const showDownloadControls: boolean = installerState != null && installerState.availability !== 'disabled';
   const downloadButtonLabel: string = installerState?.everythingInstalled === true ? 'Downloaded ✓' : 'Download';
-  const showDemoControls: boolean = false; // Note: Demo Controls Meant Example Purposes Only
 
   /** Opens the Download Game Data dialog as a modal (Escape closes it). */
   const openDownloadDialog = (): void => {
@@ -25,16 +24,10 @@ function Home() {
     downloadDialogRef.current?.close();
   };
 
-  const handlePlayerDemo = () => {
+  const handleButtonClick = () => {
     navigate('/play', {
-      gameMode: 'PlayerControllerDemo',
-      sceneUrl: 'https://repo.babylontoolkit.com/playground/samplescene.gz.gltf',
-    });
-  };
-  const handleVehicleDemo = () => {
-    navigate('/play', {
-      gameMode: 'VehicleControllerDemo',
-      sceneUrl: 'https://repo.babylontoolkit.com/playground/openterrain.gz.gltf',
+      gameMode: 'DefaultGameMode',
+      sceneUrl: 'https://repo.babylontoolkit.com/default/underconstruction.gz.gltf',
     });
   };
 
@@ -55,11 +48,9 @@ function Home() {
           </dialog>
         </section>
       )}
-      {showDemoControls && (
-        <footer className="splash-footer">
-          <small><a href="" onClick={(e) => { e.preventDefault(); handlePlayerDemo(); }} >Player Demo</a></small> | <small><a href="" onClick={(e) => { e.preventDefault(); handleVehicleDemo(); }} >Vehicle Demo</a></small>
-        </footer>
-      )}
+      <footer className="splash-footer">
+        <small><a href="" onClick={(e) => { e.preventDefault(); handleButtonClick(); }} >Game Under Construction</a></small>
+      </footer>
     </div>
   )
 }
