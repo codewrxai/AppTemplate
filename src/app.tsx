@@ -6,10 +6,13 @@ import { CodewrxBadge } from './chrome/codewrx-badge';
 import Home from './pages/Home';
 import { ContentInstallerProvider, ContentInstallOffer, ContentUpdateToast } from './chrome/content-installer';
 import { CONTENT_INSTALLER_OPTIONS } from './config/contentInstaller';
+import backendSettings from './config/game-backend.json';
 import './app.css'
 
 // Note: All babylon imports stay inside the PlayRoute lazy load chunk
 const PlayRoute = lazy(() => import('./routing/router'));
+// The sample online menu and the Discord Game Client load only when the project has a Game Backend.
+const SampleOnlineMenu = lazy(() => import('./components/SampleOnlineMenu'));
 
 // The app must boot under ANY serving prefix: "/" in dev, but "/play/<shareId>/" when a
 // published build is served by the platform. With a relative vite base (base: "./"),
@@ -36,6 +39,7 @@ function App() {
           } />
         </Routes>
         <CodewrxBadge />
+        {backendSettings.gameId && <Suspense fallback={null}><SampleOnlineMenu /></Suspense>}
        </ReactRouterNavAdapter>
       </BrowserRouter>
       <ContentUpdateToast />
