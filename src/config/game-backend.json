@@ -6,5 +6,7 @@
   "publishableKey": null,
   "gameServerUrl": null,
   "services": [],
-  "kitVersion": null
+  "kitVersion": null,
+  "playerServices": null,
+  "signInProvider": null
 }

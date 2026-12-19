@@ -89,6 +89,8 @@ function applyMediaContentType(req: Connect.IncomingMessage, res: { setHeader: (
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  // Vite exposes VITE_* plus this one public on/off switch (src/config/codewrx.ts reads it).
+  envPrefix: ["VITE_", "ENABLED_CODEWRX_SIGN_IN"],
   base: "./", // Relative: the build must boot under ANY serving prefix (shares are served at /play/<id>/, never an origin root)
   build: {
     emptyOutDir: true,
