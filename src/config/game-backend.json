@@ -1,4 +1,5 @@
 {
+  "enabled": true,
   "version": 1,
   "gameId": null,
   "supabaseRef": null,
@@ -8,5 +9,10 @@
   "services": [],
   "kitVersion": null,
   "playerServices": null,
-  "signInProvider": null
+  "defaultLeaderboards": [
+    {
+      "boardId": "high-score",
+      "name": "High score"
+    }
+  ]
 }

@@ -1,41 +1,43 @@
-import { createGameClient, type GameClient, type SignInProvider } from '@codewrx/discord-game-client';
+import { createGameClient, type GameClient } from '@codewrx/discord-game-client';
 import backendSettings from './game-backend.json';
-import { ENABLED_CODEWRX_SIGN_IN } from './codewrx';
 
 /** The settings file as the App Builder writes it: every value is public. */
 interface GameBackendSettingsFile {
+  enabled?: boolean;
   gameId: string | null;
   supabaseUrl: string | null;
   publishableKey: string | null;
   gameServerUrl: string | null;
   playerServices: { gameKey: string; url: string } | null;
-  signInProvider: SignInProvider | null;
 }
 
 const settings: GameBackendSettingsFile = backendSettings as GameBackendSettingsFile;
 
-/** The game's CODEWRX Player Services settings, only while CODEWRX sign-in is on (`ENABLED_CODEWRX_SIGN_IN`). */
-const playerServices: GameBackendSettingsFile["playerServices"] = ENABLED_CODEWRX_SIGN_IN
-  ? settings.playerServices
-  : null;
-
 /**
- * Which Discord application signs players in: the settings file's choice, else CODEWRX's, while CODEWRX sign-in
- * is on and the game has a CODEWRX key; the developer's own otherwise (only a Game Backend can use it).
+ * Whether CODEWRX game services are on for this game: the `enabled` switch, the settings file's first field. Only
+ * `"enabled": false` turns them off; then the game builds its own services and this file makes no client at all.
  */
-const signInProvider: SignInProvider =
-  playerServices !== null ? (settings.signInProvider ?? "codewrx") : "developer";
+export const gameServicesEnabled: boolean = settings.enabled !== false;
 
-/** The game ID the client uses: the Game Backend's, else the game's CODEWRX key while CODEWRX sign-in is on. */
-const gameId: string | null = settings.gameId ?? playerServices?.gameKey ?? null;
+/** The game's CODEWRX Player Services: its key and address, written by the App Builder when the project opens. */
+const playerServices: GameBackendSettingsFile["playerServices"] = settings.playerServices;
 
 /**
- * The game's one Discord Game Client. With no Game Backend it signs players in and keeps a simple leaderboard
- * through CODEWRX Player Services while CODEWRX sign-in is on (`ENABLED_CODEWRX_SIGN_IN`). It is `null` when the
- * game has no Game Backend and CODEWRX sign-in is off, or before the App Builder wrote the game's key.
+ * Whether players sign in with CODEWRX sign-in (no Game Backend needed for sign-in and simple leaderboards): true
+ * while game services are on and the App Builder has written the game's CODEWRX key.
+ */
+export const usesCodewrxSignIn: boolean = gameServicesEnabled && playerServices !== null;
+
+/** The game ID the client uses: the Game Backend's, else the game's CODEWRX key while it signs in with CODEWRX. */
+const gameId: string | null = settings.gameId ?? (usesCodewrxSignIn ? playerServices?.gameKey ?? null : null);
+
+/**
+ * The game's one Discord Game Client, set up entirely from `game-backend.json`. With no Game Backend it signs
+ * players in and keeps simple leaderboards through CODEWRX Player Services. It is `null` while game services are off
+ * (`"enabled": false`), and when the game has neither a Game Backend nor, yet, its CODEWRX key.
  */
 export const gameClient: GameClient | null =
-  gameId === null
+  !gameServicesEnabled || gameId === null
     ? null
     : createGameClient({
         gameId,
@@ -43,5 +45,7 @@ export const gameClient: GameClient | null =
         publishableKey: settings.publishableKey,
         gameServerUrl: settings.gameServerUrl,
         playerServices,
-        signInProvider,
+        // Browser sign-in is always CODEWRX. Client 3.1.1 would otherwise default a game with a Game Backend to the
+        // developer's own application; delete this line when the client pin reaches 3.2.0, which ignores it.
+        signInProvider: "codewrx",
       });

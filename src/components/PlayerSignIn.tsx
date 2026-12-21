@@ -32,7 +32,7 @@ interface PlayerSignInProps {
  * once they are signed in. The chip opens a small menu with the game's high scores and *Sign out*. A refused answer
  * shows the client's own sentence under it.
  *
- * `app.tsx` lazy-loads it only while `ENABLED_CODEWRX_SIGN_IN` is on and the game has a client. It shares the game's one
+ * `app.tsx` lazy-loads it only while the game signs in with CODEWRX and has a client. It shares the game's one
  * client, so a sign-in here reaches the game (on Unity, Unreal and Window through the bridge's `signedIn` event) and a
  * sign-in from the game updates the chip. React state changes only on a click, an answer or a client event: there is
  * no timer and no frame loop. It hides on the game's route.

@@ -27,7 +27,7 @@ function Home() {
   const handleButtonClick = () => {
     navigate('/play', {
       gameMode: 'DefaultGameMode',
-      sceneUrl: 'https://repo.babylontoolkit.com/default/underconstruction.gz.gltf',
+      sceneUrl: 'https://repo.babylontoolkit.com/playground/underconstruction.gz.gltf',
     });
   };
 
@@ -49,7 +49,7 @@ function Home() {
         </section>
       )}
       <footer className="splash-footer">
-        <small><a href="" onClick={(e) => { e.preventDefault(); handleButtonClick(); }} >Game Under Construction</a></small>
+        <small><a href="" onClick={(e) => { e.preventDefault(); handleButtonClick(); }} >Under Construction</a></small>
       </footer>
     </div>
   )
