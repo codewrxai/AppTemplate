@@ -12,17 +12,20 @@ import type {
 } from '@codewrx/discord-game-client';
 import { leaderboards } from '@codewrx/discord-game-client/leaderboards';
 import { multiplayer } from '@codewrx/discord-game-client/multiplayer';
-import type { GameServerConnection } from '@codewrx/discord-game-client/multiplayer';
 import { saves } from '@codewrx/discord-game-client/saves';
 import { shop } from '@codewrx/discord-game-client/shop';
 import { signIn } from '@codewrx/discord-game-client/sign-in';
 import { gameClient } from '../config/gameClient';
+import { useUnifiedNavigation } from '../babylon/system/platform';
 
 /** The save slot the sample writes. */
 const SAMPLE_SAVE_SLOT = 'sample';
 
-/** The game room the sample joins. */
-const SAMPLE_ROOM_NAME = 'sample-room';
+/**
+ * The room the networked sample joins: `NETWORK_SAMPLE_SESSION` in `babylon/classes/NetworkGameMode.ts`, repeated
+ * here because that file imports the Babylon Toolkit, which stays out of the page's first chunk.
+ */
+const SAMPLE_ROOM_NAME = 'app-template-sample';
 
 /** The score the sample posts: a lap time in milliseconds. */
 const SAMPLE_SCORE = 61_250;
@@ -59,22 +62,10 @@ interface SampleScoreOutcome {
 }
 
 /**
- * The window event that hands the room's connection to the game. A BabylonJS game mode listens for it and passes the
- * detail to the Babylon Toolkit's `NetworkRunner.startGame` (see the Discord Game Client's BabylonJS page). The menu never
- * connects to the game server itself.
- */
-export const ROOM_HANDOVER_EVENT = 'codewrx-room-handover';
-
-/** What the `codewrx-room-handover` event carries. */
-export interface RoomHandover extends GameServerConnection {
-  /** The room to join, as the toolkit's `sessionName`. */
-  sessionName: string;
-}
-
-/**
  * A sample online menu over the game: sign in with Discord, save, post a score, buy a test item and join a room, all
- * through the Discord Game Client. React state changes only on a click or a client event — there is no frame loop.
- * Lazy-loaded by `app.tsx` when the game has a client; replace it with the game's own menu.
+ * through the Discord Game Client. Joining opens the networked sample (`NetworkGameMode`), which takes the game server's
+ * address and the player's token from the client. React state changes only on a click or a client event — there is
+ * no frame loop. Lazy-loaded by `app.tsx` when the game has a client; replace it with the game's own menu.
  *
  * Sign-in and scores work out of the box, through CODEWRX Player Services. The save, shop and room buttons show only
  * while the Game Backend service behind each one is ready.
@@ -103,6 +94,20 @@ function OnlineMenuPanel({ client }: OnlineMenuPanelProps) {
   const [statusText, setStatusText] = useState<string | null>(null);
   const [isBusy, setBusy] = useState<boolean>(false);
   const [isOpen, setOpen] = useState<boolean>(true);
+  const { navigate } = useUnifiedNavigation();
+
+  /**
+   * Checks the sample room, then opens the networked sample, which joins it with the client's connection.
+   * @returns The sentence to show.
+   */
+  const joinSampleRoom = async (): Promise<string> => {
+    const joinCheck = await multiplayer(client).checkJoin(SAMPLE_ROOM_NAME);
+    // `roomClosed` means nobody is in the room yet, so this player opens it.
+    if (joinCheck.status === 'refused' && joinCheck.reason !== 'roomClosed') return joinCheck.message;
+    if (joinCheck.status === 'notSent') return joinCheck.message;
+    navigate('/play', { gameMode: 'NetworkGameMode' });
+    return `Joining ${SAMPLE_ROOM_NAME}…`;
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -197,7 +202,7 @@ function OnlineMenuPanel({ client }: OnlineMenuPanelProps) {
             </button>
           )}
           {readyServices.has('multiplayer') && (
-            <button type="button" style={styles.button} disabled={isBusy} onClick={() => void runAction(() => joinSampleRoom(client))}>
+            <button type="button" style={styles.button} disabled={isBusy} onClick={() => void runAction(joinSampleRoom)}>
               Join a room
             </button>
           )}
@@ -338,25 +343,6 @@ async function buyTestItem(client: GameClient): Promise<string> {
   const answer = await shop(client).buy(testItem.productId);
   if (answer.status !== 'ok') return answer.message;
   return answer.value.outcome === 'success' ? `${testItem.name} bought.` : `The Pay Station closed (${answer.value.outcome}).`;
-}
-
-/**
- * Checks the sample room, takes the game server's connection from the client and hands it to the game, which joins
- * with the Babylon Toolkit's networking.
- * @param client The game's client.
- * @returns The sentence to show.
- */
-async function joinSampleRoom(client: GameClient): Promise<string> {
-  const joinCheck = await multiplayer(client).checkJoin(SAMPLE_ROOM_NAME);
-  // `roomClosed` means nobody is in the room yet, so this player opens it.
-  if (joinCheck.status === 'refused' && joinCheck.reason !== 'roomClosed') return joinCheck.message;
-  if (joinCheck.status === 'notSent') return joinCheck.message;
-  const connection = await multiplayer(client).connection();
-  if (connection.status !== 'ok') return connection.message;
-  const handover: RoomHandover = { ...connection.value, sessionName: SAMPLE_ROOM_NAME };
-  window.dispatchEvent(new CustomEvent<RoomHandover>(ROOM_HANDOVER_EVENT, { detail: handover }));
-  multiplayer(client).setCurrentSession(SAMPLE_ROOM_NAME);
-  return `Joining ${SAMPLE_ROOM_NAME} on ${connection.value.serverUrl}.`;
 }
 
 /** The menu's look, kept in this file so the template's own styles stay untouched. */

@@ -22,6 +22,16 @@ organized and depend on each other._
   settings live in `src/config/contentInstaller.ts`, and `vite-content-installer.ts` serves/emits the worker and
   writes `bt-shell-manifest.json` at build.
 - `src/config/codewrx.ts` holds the codewrx badge settings (`SHOW_CODEWRX_BADGES`, `REMIX_REPOSITORY_URL`); `src/chrome/codewrx-badge.tsx` (with the pure `codewrx-badge-link.ts` and `codewrx-badge.css`) is rendered by `src/app.tsx` after the routes and shows on every page but `/play`. The four badge files are identical in all four starters.
+- `server/` holds everything the game server runs: the shared launcher `start-game-server.mjs` (`npm run game-server`,
+  which is `node server/start-game-server.mjs`), identical to PhaserTemplate's and ThreeTemplate's outside its
+  template settings block (`GAME_ID`, `DEDICATED_SCENE`, `REQUIRED_DEDICATED_FILE`). There is no session module and no
+  `build:server`: the game server hosts the dedicated sample on its built-in Babylon runtime.
+- `public/samples/network-arena/` holds the exported Network Arena (`arenalevel.gltf` / `.bin`, `arenaplayer.gltf` /
+  `.bin` and the project bundle `networkarena.js`), shipped in the template: the one exception to exports being served,
+  never copied. The browser loads it from `samples/network-arena/` under the page's base URL, the game server from the
+  same folder.
+- `vite.config.ts` gives `@colyseus/sdk` its own lazy `colyseus` chunk, so pages that never start the networked sample
+  never download it.
 
 ## Game Systems  _(current-state — replace/merge)_
 _Each system, its responsibility, and its boundaries (what it owns vs. what it
@@ -41,6 +51,47 @@ delegates). One subsection per system._
 - **Boundaries:** the toolkit owns storage, scheduling, updates and the service worker; the layer owns UI and the two
   calls. Installing is optional; without support, CORS or a manifest the app loads from the network as before.
 
+### Networked sample
+
+- **Owns:** the multiplayer reference, on the toolkit's `NetworkRunner` and the local Discord Game Server.
+  - `NetworkGameMode` (`src/babylon/classes/NetworkGameMode.ts`, open `/play?mode=NetworkGameMode`):
+    - loads the Network Arena from `public/samples/network-arena/` after `GameManager.EstablishToolkitGlobals` (so the
+      classic project bundle finds `TOOLKIT` / `BABYLON`), and makes the arena's camera active
+    - loads `@colyseus/sdk` lazily (`import()`, own chunk) for the toolkit's `ColyseusTransport`
+    - picks the topology from `?net=`: Shared on the session `app-template-sample` (game ID `app-template`) without
+      it, Host / Client of that session with `net=host|client`, and with `net=dedicated` a Client of the dedicated
+      session `app-template-dedicated` (scene `babylon-sample`)
+    - takes the server URL, game ID and token from the Discord Game Client's multiplayer hand-over when the project has
+      a Game Backend (`src/config/game-backend.json` names a game), else `ws://localhost:2567` and `?token=` (read in
+      development builds only)
+    - creates the `NetworkStats` overlay hidden; F8 shows it
+    - shows a lost, ended or refused connection, or an arena that did not load, on the `NetworkNoticeBanner`
+    - leaves cleanly on `pagehide` and when `/play` unmounts, so a closed tab's player disappears at once
+  - The Network Arena export (`arenalevel.gltf`, `arenaplayer.gltf`, `networkarena.js`): a 20 m × 20 m walled floor
+    with four spawn points, an overhead camera and `NetworkSettings` naming the player container.
+    - `NETWORKARENA.ArenaLauncher` adopts the runner running on its scene, then provides the keyboard input (WASD /
+      arrows), spawns a player for each joiner on a server or host (its own player in Shared mode) and despawns a
+      leaver's player on the server.
+    - `NETWORKARENA.ArenaPlayer` (on the capsule prefab with `NetworkObject` and `NetworkTransform`) moves on X/Z
+      within ±9.25 m at 6 m/s from network input in `fixedUpdateNetwork`; `NetworkTransform` replicates it.
+    - Its Unity source is the exporter package's `Samples~/NetworkArena` (Package Manager sample "Network Arena",
+      builder `BuildNetworkArena`, menu Babylon Toolkit › Samples › Build Network Arena). Re-exporting it needs Unity
+      6000.7 or newer and the 9.40.0 exporter installed normally or embedded in the project's `Packages/` (a `file:`
+      path from outside the project leaves the bundle unbuilt). The level, the player container and the bundle are
+      replaced together.
+  - The dedicated scene `babylon-sample` (session `app-template-dedicated`, on demand, 8 players, closed 60 s after
+    the last player leaves) is declared in the launcher's template settings block: the game server loads the same
+    `public/samples/network-arena/` files on a headless `NullEngine` with Havok, the bundle auto-loads beside the scene,
+    and `ArenaLauncher` adopts the server's runner. The launcher warns at start when
+    `public/samples/network-arena/arenalevel.gltf` is missing.
+  - `npm run game-server` signs tabs in with local test tokens and prints two Shared and two dedicated
+    `/play?mode=NetworkGameMode…&token=…` URLs on `PLAY_ORIGIN` (default `http://localhost:5173`).
+  - `SampleOnlineMenu`'s "Join a room" checks the room `app-template-sample` with the Discord Game Client
+    (`checkJoin`), then navigates to `/play` with the game mode `NetworkGameMode`.
+- **Boundaries:** game rules (input, spawning, despawning, movement) live in the exported bundle, which runs in the
+  browser and on the server alike; `NetworkGameMode` only loads the scene, starts the runner and reports its state.
+  Per-frame values never cross the bus. A project without a Game Backend never downloads the Discord Game Client.
+
 ## Conventions  _(current-state — replace/merge)_
 _Naming, file/folder organization, script-component patterns, state management,
 styling, error handling, testing patterns actually used in this repo._
@@ -56,6 +107,8 @@ styling, error handling, testing patterns actually used in this repo._
   lowercase, and the build fails if any output file — `public/` included — has an uppercase letter. The Babylon Toolkit
   Unity export lowercases the files it copies, so a mixed-case name would stop matching the page's request for it. Name
   new `public/` files and their references in lowercase.
+- HMR dials `wss://<host>:443` only in a hosted preview (detected from `REPL_ID` / `REPLIT_DEV_DOMAIN`, or forced with
+  `VITE_HMR_CLIENT_PORT`); locally it uses Vite's defaults.
 - The codewrx badge lives in `app.tsx`, never in Home: keep it when Home is redesigned, remove it only with `SHOW_CODEWRX_BADGES = false`, and keep the line `export const REMIX_REPOSITORY_URL: string = "…";` in that exact form, because Share writes it before it builds.
 
 ## Decisions  _(append-only log)_
@@ -66,6 +119,18 @@ relitigate settled choices. Append new entries; supersede rather than delete._
 - **Content installer (2026-10-31):** the framework-free installer lives in the toolkit; the React layer is the
   ReactFramework `chrome/content-installer/` copy, off by default (`VITE_CONTENT_INSTALLER=on`), loaded on idle so Home
   stays Babylon-free; its UI is unstyled with class hooks. The KTX2 transcoders are self-hosted in `public/scripts`.
+- **Game server setup and Network Arena (2026-12-20):** AppTemplate gains the shared `server/` launcher and a networked
+  sample exported from the exporter's Network Arena sample, shipped in `public/samples/network-arena/` by the owner's
+  decision (the one exception to served-never-copied); its dedicated server is the game server's built-in Babylon path,
+  with no session module or `build:server` (plan `starter-game-server-setup` D1, D3, D6-D11).
+  - The browser game mode starts the runner; the exported `ArenaLauncher` only adopts it and owns the game rules, so
+    the rules exist once and run unchanged on the server (D11).
+  - The sample's classes live in the fixed namespace `NETWORKARENA`, because a packaged sample cannot know a
+    developer's root namespace (D10). Its source is a Package Manager sample (`Samples~/`), so nothing of it compiles
+    into a developer's Unity project until imported (D8).
+  - `GameManager.EstablishToolkitGlobals` is `public static`, so the game mode sets up the toolkit globals before it
+    loads the arena (D14).
+  - HMR uses Vite's defaults locally and `wss` on 443 only in a hosted preview, as in PhaserTemplate and ThreeTemplate.
 
 ## Dependencies  _(current-state — replace/merge)_
 _Runtime and build dependencies with versions, and why each is here. Nothing new
@@ -74,6 +139,10 @@ lands without an entry._
 - **BabylonJS** — engine.
 - **Babylon Toolkit** — Unity-style script components, scene management, and the content installer
   (`@babylonjs-toolkit/next/contentinstaller`, `workers/bt-content-worker.js`). No new dependency for the installer.
+- **@colyseus/sdk** `^0.18.10` — the Colyseus client the toolkit's `ColyseusTransport` uses; loaded only by the
+  networked sample (dynamic import, own `colyseus` chunk).
+- **@codewrx/discord-game-server** `3.1.1` (dev) — the local game server behind `npm run game-server`; it hosts the
+  networked sample's dedicated scene on its built-in Babylon runtime.
 
 ---
 

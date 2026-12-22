@@ -87,6 +87,24 @@ function applyMediaContentType(req: Connect.IncomingMessage, res: { setHeader: (
   }
 }
 
+/** Hosted sandboxes this dev server is known to run behind an HTTPS proxy on (their environment variables). */
+const HOSTED_PREVIEW_ENVIRONMENT_VARIABLES: readonly string[] = ["REPL_ID", "REPLIT_DEV_DOMAIN"];
+
+/** The HTTPS port a hosted preview's proxy serves on. */
+const HOSTED_PREVIEW_HTTPS_PORT: number = 443;
+
+/**
+ * The HMR client settings: wss on the proxy's port when the dev server runs in a hosted preview (detected from its
+ * environment, or forced with `VITE_HMR_CLIENT_PORT=<port>`), otherwise Vite's defaults for a local machine.
+ * @returns The `server.hmr` setting.
+ */
+function resolveHostedPreviewHmr(): { clientPort: number; protocol: string } | undefined {
+  const forcedClientPort: string | undefined = process.env.VITE_HMR_CLIENT_PORT;
+  if (forcedClientPort != null && forcedClientPort !== "") return { clientPort: parseInt(forcedClientPort, 10), protocol: "wss" };
+  const isHostedPreview: boolean = HOSTED_PREVIEW_ENVIRONMENT_VARIABLES.some((name: string) => process.env[name] != null);
+  return isHostedPreview ? { clientPort: HOSTED_PREVIEW_HTTPS_PORT, protocol: "wss" } : undefined;
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   base: "./", // Relative: the build must boot under ANY serving prefix (shares are served at /play/<id>/, never an origin root)
@@ -133,6 +151,9 @@ export default defineConfig(({ mode }) => ({
             // The Discord Game Client and supabase-js load only with the sample online menu (a project with a Game Backend), so they
             // get their own lazy chunk instead of riding in the vendor chunk every page loads.
             { name: "game-client", test: /[\\/](@supabase|GameClient|@codewrx[\\/]game-client)[\\/]/ },
+            // The Colyseus client loads only when the networked sample starts (a dynamic import in NetworkGameMode), so it
+            // gets its own lazy chunk instead of riding in the vendor chunk every page loads.
+            { name: "colyseus", test: /[\\/]node_modules[\\/]@colyseus[\\/]/ },
             { name: "vendor", test: /node_modules/ },
           ],
         },
@@ -185,13 +206,11 @@ export default defineConfig(({ mode }) => ({
     // NO `open: true`. On a hosted sandbox there is no browser to open and no `xdg-open` to do it
     // with, so it only ever produced an `xdg-open ENOENT` error on every dev-server start.
     // The platform opens the preview itself.
-    hmr: {
-      // The hosted preview is reached over HTTPS on 443, so the HMR client must dial wss://<host>
-      // rather than the ws://<host>:<port> it would infer from the dev server's own port. Without
-      // this, HMR silently never connects and every edit needs a manual reload.
-      clientPort: 443,
-      protocol: "wss",
-    },
+    // A hosted preview is reached over HTTPS on 443, so there the HMR client must dial wss://<host>
+    // rather than the ws://<host>:<port> it would infer from the dev server's own port. On a local
+    // machine nothing listens on wss://localhost:443, and forcing it fills the console with
+    // websocket errors and reload loops, so the default stays Vite's own.
+    hmr: resolveHostedPreviewHmr(),
     // Pre-transform the entire babylon entry chain so the first /play click
     // doesn't have to crawl + optimize a half-dozen UMD packages mid-navigation.
     // Globs auto-pick up any new files you add under src/babylon/.

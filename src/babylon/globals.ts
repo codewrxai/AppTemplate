@@ -51,6 +51,7 @@ class GameManager {
         await import("./classes/PlayerControllerDemo");
         await import("./classes/PlaygroundDemoScene");
         await import("./classes/VehicleControllerDemo");
+        await import("./classes/NetworkGameMode");
         if (scene.isDisposed) return; // Note: Strict mode safety
         if (enablePhysics)
         {
@@ -88,7 +89,7 @@ class GameManager {
      * when it evaluates, so it must be imported before the bundle runs, whichever game classes the host imports.
      * @throws Error when the toolkit index evaluated without setting the globals.
      */
-    private static async EstablishToolkitGlobals(): Promise<void> {
+    public static async EstablishToolkitGlobals(): Promise<void> {
         const toolkitIndex: object = await import("@babylonjs-toolkit/next");
         if (G.TOOLKIT == null || G.BABYLON == null) {
             // Reading the namespace keeps the index (and its global-setting side effect) in production builds,

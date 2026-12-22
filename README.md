@@ -189,6 +189,93 @@ A manifest that arrives before its files, or a stale cached manifest, makes play
 * **Default Starter Project**: `https://github.com/codewrxai/AppTemplate.git`
 * **Other Game Engine Platforms**: `https://github.com/codewrxai/ThreeTemplate.git`, `https://github.com/codewrxai/UnityTemplate.git`, `https://github.com/codewrxai/UnrealTemplate.git`
 
+## Networking
+
+| Path | What it is |
+|---|---|
+| `server/` | **Everything the game server runs**, in one folder; add server-side code here, never in `tools/` or `src/` |
+| `server/start-game-server.mjs` | The local Discord Game Server launcher (`npm run game-server`), shared with the three.js and Phaser starters |
+| `public/samples/network-arena/` | The exported Network Arena sample: the scene, the player container and the project bundle |
+| `src/babylon/classes/NetworkGameMode.ts` | The networked sample's game mode |
+
+The networked sample runs a Shared session on a local Discord Game Server:
+
+```bash
+npm run game-server   # starts the server on ws://localhost:2567 and prints the play URLs
+npm run dev           # in a second terminal
+```
+
+Open the two printed `Tab N:` URLs (`/play?mode=NetworkGameMode&token=…`) in two tabs (or two windows: a hidden tab
+stops its game loop, so keep both visible) and move with WASD or the arrow keys: each tab sees the other tab's capsule
+(blue is yours, orange the other's) in the Network Arena, whose walls stop it. F8 shows the network stats overlay, and a
+notice banner reports a lost connection. Add `&net=host` to the first URL and `&net=client` to the second to try
+Host / Client. If the dev server runs on another port, start the server with
+`PLAY_ORIGIN=http://localhost:<port> npm run game-server`. The page reads `token` from its address only in development
+builds. The sample online menu's **Join a room** opens the same game mode through the Discord Game Client.
+
+### CODEWRX_API_KEY
+
+`npm run game-server` needs `@codewrx/discord-game-server` 3.0.0 or later. Its two tabs sign in with local test
+sessions: the server signs their tokens with a key it makes at start and keeps in memory, so they play with no Discord
+application, codewrx key or Game Backend. The server refuses these settings under `NODE_ENV=production`.
+
+A key is needed only to also admit real players signed in through your Game Backend. Make one in the codewrx App
+Builder (**Settings ▸ API Keys**) and pass it from the shell:
+
+```bash
+CODEWRX_API_KEY=cwx_… npm run game-server
+```
+
+`CODEWRX_API_KEY` is a server variable, read only by the Node script `server/start-game-server.mjs`. It is a secret:
+never make it a `VITE_` variable, never put it in `src/`, and never commit it.
+The page never sees it. Set `CODEWRX_APP_URL` as well to check the key with another App Builder than
+`https://codewrx.ai`, such as a local one.
+
+### Dedicated server
+
+Open the two printed `Tab N dedicated:` URLs (`/play?mode=NetworkGameMode&net=dedicated&token=…`) instead, and the
+game server itself runs the game: the first tab opens the on-demand dedicated scene `babylon-sample`, and both tabs
+join its session `app-template-dedicated` as clients. The game server hosts it on its built-in Babylon runtime: it
+loads the exported scene (`public/samples/network-arena/arenalevel.gltf`) on a headless `NullEngine` with Havok, the
+project bundle auto-loads from beside it, and the arena's `ArenaLauncher` adopts the server's runner and spawns each tab's
+player, and `ArenaPlayer` moves it from that tab's input, so the walls that stop it are computed on the server. The room closes a
+minute after the last tab leaves.
+
+- There is no session module and no `build:server` here: `npm run game-server` is `node server/start-game-server.mjs`,
+  and the dedicated scene is declared in its template settings block.
+- The launcher warns at start when `public/samples/network-arena/arenalevel.gltf` is missing, because dedicated joins
+  then fail; re-export the sample (below).
+
+### Re-export the sample
+
+The Network Arena's Unity source is a sample in the Babylon Toolkit exporter package (`Samples~/NetworkArena/`): the
+arena level, the player prefab and the C# / TypeScript script pairs `ArenaLauncher` and `ArenaPlayer`.
+
+1. In a Unity exporter project: Package Manager › Babylon Toolkit › Samples › Network Arena › Import.
+2. Babylon Toolkit › Samples › Build Network Arena (or
+   `unity command script eval 'BabylonToolkit.Samples.NetworkArena.EditorTools.BuildNetworkArena.Build(); return "built";' --project-path "$PROJ"`).
+3. Export the level and the player container:
+
+   ```bash
+   unity command bt export_level --scene Assets/NetworkArena/ArenaLevel.unity --geometryOnly true --compileScripts true --project-path "$PROJ" --timeout 900 --format json
+   unity command scene open --path Assets/NetworkArena/ArenaPlayerStaging.unity --project-path "$PROJ"
+   unity command bt export_prefab --paths "ArenaPlayer" --filename ArenaPlayer --folder "$PROJ/Export/scenes" --project-path "$PROJ" --format json
+   ```
+
+4. Copy `arenalevel.*`, `arenaplayer.*` and the project bundle together into `public/samples/network-arena/`. All
+   three change together, or the browser and the server run different versions.
+5. The bundle's file name comes from the Unity project's product name, and the level records which bundle it needs
+   (`metadata.project`). Copy whichever bundle the level names; nothing in the web app names it.
+
+Two things the export needs:
+
+- **Unity 6000.7 or newer.** On older editors (6000.5, for example) the 9.40.0 exporter silently drops the components
+  (`NetworkSettings`, `NetworkObject`, `NetworkTransform` and the arena scripts), so the scene exports without its
+  network setup.
+- **The exporter package installed normally** (or embedded in the project's `Packages/` folder). Referenced with a
+  `file:` path from outside the project, the export's TypeScript step cannot find the toolkit typings and the project
+  bundle is not built.
+
 ---
 
 Note: The **BABYLON** and **TOOLKIT** and **PROJECT*** namespaces are globally accessible for UMD style project script bundles.
