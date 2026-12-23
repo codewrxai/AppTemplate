@@ -27,8 +27,7 @@ organized and depend on each other._
   template settings block (`GAME_ID`, `DEDICATED_SCENE`, `REQUIRED_DEDICATED_FILE`). There is no session module and no
   `build:server`: the game server hosts the dedicated sample on its built-in Babylon runtime.
 - `public/samples/network-arena/` holds the exported Network Arena (`arenalevel.gltf` / `.bin`, `arenaplayer.gltf` /
-  `.bin` and the project bundle `networkarena.js`), shipped in the template: the one exception to exports being served,
-  never copied. The browser loads it from `samples/network-arena/` under the page's base URL, the game server from the
+  `.bin` and the project bundle `networkarena.js`), shipped in the template. The browser loads it from `samples/network-arena/` under the page's base URL, the game server from the
   same folder.
 - `vite.config.ts` gives `@colyseus/sdk` its own lazy `colyseus` chunk, so pages that never start the networked sample
   never download it.
