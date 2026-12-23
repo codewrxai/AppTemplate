@@ -29,6 +29,8 @@ export const NETWORK_SAMPLE_SCENE_FOLDER = "samples/network-arena/";
 export const NETWORK_SAMPLE_SCENE_FILE = "arenalevel.gltf";
 /** The arena's overhead camera, made active after the load. */
 const NETWORK_SAMPLE_CAMERA_NAME = "MainCamera";
+/** The arena's network settings component; the runner reads the player prefab's container from it at the start. */
+const NETWORK_SETTINGS_CLASS_NAME = "TOOLKIT.NetworkSettings";
 /** Query parameter the local test launcher puts the sign-in session in (development builds only). */
 const DEVELOPMENT_TOKEN_QUERY_PARAMETER = "token";
 /** Query parameter that picks the network topology: `host`, `client` or `dedicated`; Shared without it. */
@@ -66,11 +68,11 @@ interface NetworkTopology {
  * Client's multiplayer hand-over instead of the local server and the address bar.
  */
 export class NetworkGameMode extends SceneController {
-    /** The runner of the session; null before `createScene` connects and after `destroy`. */
+    /** The runner of the session; null before `createScene` connects and after the player left. */
     private runner: NetworkRunner | null = null;
     /** The Discord Game Client's multiplayer part; null while the project has no Game Backend (then the local server is joined). */
     private gameClientMultiplayer: MultiplayerPart | null = null;
-    /** True once `destroy` began (or the page is going away), so the shutdown it causes reports nothing. */
+    /** True once the player is leaving (the scene is disposed or the page is going away), so the shutdown it causes reports nothing. */
     private isShuttingDown: boolean = false;
     /**
      * Leaves the session when the tab closes or navigates away. A tab that just drops its connection keeps its seat for
@@ -93,10 +95,13 @@ export class NetworkGameMode extends SceneController {
     /**
      * Loads the Network Arena, then joins the session and prepares the stats overlay (hidden until F8). The arena's
      * `ArenaLauncher` adopts the running runner and owns input and spawning. A failed load or join shows the notice
-     * banner instead of throwing.
+     * banner instead of throwing. Leaving `/play` inside the app disposes the scene without calling `destroy`, so the
+     * session also ends with the scene.
      * @param _data The navigation state's `auxiliaryData` (unused).
      */
     protected async createScene(_data?: unknown): Promise<void> {
+        if (this.scene.isDisposed) return; // Note: Strict mode safety
+        this.scene.onDisposeObservable.addOnce(() => this.leaveSession());
         const isArenaLoaded: boolean = await this.loadArenaScene();
         if (!isArenaLoaded || this.isShuttingDown) return;
         try {
@@ -117,7 +122,11 @@ export class NetworkGameMode extends SceneController {
         if (this.isShuttingDown) return;
         if (this.gameClientMultiplayer !== null && connection === null) return;
         const result: StartGameResult = await runner.startGame(createJoinArguments(topology, connection));
-        if (this.isShuttingDown) return;
+        if (this.isShuttingDown) {
+            // The player left while joining: leaveSession left the starting runner to this point.
+            await runner.shutdown();
+            return;
+        }
         if (!result.ok) {
             const sessionKind: string = topology.isDedicated ? "dedicated" : GameMode[topology.gameMode];
             this.reportDisconnect("Could not join the " + sessionKind + " session: " + ShutdownReason[result.shutdownReason] + " " + (result.errorMessage ?? ""));
@@ -129,28 +138,33 @@ export class NetworkGameMode extends SceneController {
         NetworkStats.toggle(runner);
     }
 
-    /** Leaves the session without reporting it and stops listening for the page going away. */
+    /** Leaves the session without reporting it. */
     protected destroy(): void {
-        window.removeEventListener("pagehide", this.pageHideListener);
         this.leaveSession();
     }
 
     /**
      * Loads the exported Network Arena into this scene the way the viewer loads every exported level: the toolkit
      * records its root URL (so NetworkSettings finds the player container beside it) and auto-loads its project bundle,
-     * which needs the toolkit globals first. Makes the arena's camera active.
-     * @returns True when the arena loaded; false after reporting the failure on the notice banner.
+     * which needs the toolkit globals first. Waits until the toolkit has created the level's script components: a runner
+     * started before `NetworkSettings` exists has no player prefab to spawn. Makes the arena's camera active.
+     * @returns True when the arena loaded; false when the page left meanwhile, or after reporting a failure on the notice banner.
      */
     private async loadArenaScene(): Promise<boolean> {
         try {
             await GameManager.EstablishToolkitGlobals();
             const rootUrl: string = new URL(NETWORK_SAMPLE_SCENE_FOLDER, document.baseURI).href;
             await ImportMeshAsync(NETWORK_SAMPLE_SCENE_FILE, this.scene, { meshNames: null, rootUrl: rootUrl });
-            await this.scene.whenReadyAsync();
+            await SceneManager.WhenSceneReady(this.scene);
+            if (this.isShuttingDown) return false;
+            if (SceneManager.SearchForScriptComponentByName(this.scene, NETWORK_SETTINGS_CLASS_NAME) == null) {
+                throw new Error("The arena's " + NETWORK_SETTINGS_CLASS_NAME + " component was not created.");
+            }
             const arenaCamera: Camera | null = this.scene.getCameraByName(NETWORK_SAMPLE_CAMERA_NAME);
             if (arenaCamera != null) this.scene.activeCamera = arenaCamera;
             return true;
         } catch (loadError) {
+            if (this.isShuttingDown) return false;
             console.error("[NetworkGameMode] the Network Arena sample did not load.", loadError);
             this.reportDisconnect("Could not load the Network Arena sample (" + NETWORK_SAMPLE_SCENE_FOLDER + NETWORK_SAMPLE_SCENE_FILE + ").");
             return false;
@@ -171,12 +185,15 @@ export class NetworkGameMode extends SceneController {
 
     /**
      * Removes the stats overlay and shuts the runner down (a clean leave), without reporting a disconnect. Tells the
-     * Discord Game Client the player is in no room, so its next `checkJoin` allows another.
+     * Discord Game Client the player is in no room, so its next `checkJoin` allows another. A runner that is still
+     * joining is left to `createScene`, which shuts it down once it is connected: a shutdown during the join drops the
+     * connection's handle, and the runner then runs on in the session. Safe to call again.
      */
     private leaveSession(): void {
         this.isShuttingDown = true;
+        window.removeEventListener("pagehide", this.pageHideListener);
         NetworkStats.hide();
-        void this.runner?.shutdown();
+        if (this.runner?.isRunning) void this.runner.shutdown();
         this.runner = null;
         this.gameClientMultiplayer?.setCurrentSession(null);
     }

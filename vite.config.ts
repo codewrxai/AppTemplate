@@ -6,6 +6,7 @@ import { isGzipEncodedUrl } from "./gzip-encoding.ts";
 import { contentInstallerPlugin } from "./vite-content-installer.ts";
 import { LOWERCASE_HASH_CHARACTERS, lowercaseAssetFileName, lowercaseChunkFileName, lowercaseEntryFileName, lowercaseOutputGuardPlugin } from "./vite-lowercase-output.ts";
 import { engineChunkGuardPlugin } from "./vite-engine-chunk-guard.ts";
+import { toolkitGlobalsPlugin } from "./vite-toolkit-globals.ts";
 
 /**
  * Finds the content installer's service worker in the toolkit package, or "" when this @babylonjs-toolkit/next has none
@@ -225,6 +226,8 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
+    // Keeps window.TOOLKIT / BABYLON / PROJECT in the build: exported scenes' script bundles need them.
+    toolkitGlobalsPlugin(),
     // Content installer: serves/emits bt-content-worker.js and writes bt-shell-manifest.json after a build.
     contentInstallerPlugin({ workerSourcePath: resolveWorkerSource(), excludePatterns: [/\.map$/] }),
     // Fails the build when any output file (bundled or copied from public/) has an uppercase letter in its path.
