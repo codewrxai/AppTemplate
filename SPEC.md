@@ -57,6 +57,8 @@ delegates). One subsection per system._
   - `NetworkGameMode` (`src/babylon/classes/NetworkGameMode.ts`, open `/play?mode=NetworkGameMode`):
     - loads the Network Arena from `public/samples/network-arena/` after `GameManager.EstablishToolkitGlobals` (so the
       classic project bundle finds `TOOLKIT` / `BABYLON`), and makes the arena's camera active
+    - starts the runner only after `SceneManager.WhenSceneReady`: before it, the arena's `NetworkSettings` component may
+      not exist yet, and a runner without it has no player prefab to spawn
     - loads `@colyseus/sdk` lazily (`import()`, own chunk) for the toolkit's `ColyseusTransport`
     - picks the topology from `?net=`: Shared on the session `app-template-sample` (game ID `app-template`) without
       it, Host / Client of that session with `net=host|client`, and with `net=dedicated` a Client of the dedicated
@@ -66,7 +68,11 @@ delegates). One subsection per system._
       development builds only)
     - creates the `NetworkStats` overlay hidden; F8 shows it
     - shows a lost, ended or refused connection, or an arena that did not load, on the `NetworkNoticeBanner`
-    - leaves cleanly on `pagehide` and when `/play` unmounts, so a closed tab's player disappears at once
+    - leaves cleanly on `pagehide` and when the scene is disposed (leaving `/play` inside the app disposes the scene
+      without calling a game mode's `destroy`), so a player who left disappears at once; a runner that is still joining
+      is shut down as soon as `startGame` returns, because the toolkit ignores a shutdown during the join
+    - known limit: a tab closed while the server is still opening a dedicated session (about 1.4 s) leaves its player in
+      that session, because the game server seats a client that has already gone
   - The Network Arena export (`arenalevel.gltf`, `arenaplayer.gltf`, `networkarena.js`): a 20 m × 20 m walled floor
     with four spawn points, an overhead camera and `NetworkSettings` naming the player container.
     - `NETWORKARENA.ArenaLauncher` adopts the runner running on its scene, then provides the keyboard input (WASD /
@@ -107,6 +113,8 @@ styling, error handling, testing patterns actually used in this repo._
   lowercase, and the build fails if any output file — `public/` included — has an uppercase letter. The Babylon Toolkit
   Unity export lowercases the files it copies, so a mixed-case name would stop matching the page's request for it. Name
   new `public/` files and their references in lowercase.
+- Production builds keep `window.TOOLKIT`, `window.BABYLON` and `window.PROJECT` (`vite-toolkit-globals.ts`): exported
+  scenes' script bundles read them, and the toolkit package's `"sideEffects": false` would otherwise drop them.
 - HMR dials `wss://<host>:443` only in a hosted preview (detected from `REPL_ID` / `REPLIT_DEV_DOMAIN`, or forced with
   `VITE_HMR_CLIENT_PORT`); locally it uses Vite's defaults.
 - The codewrx badge lives in `app.tsx`, never in Home: keep it when Home is redesigned, remove it only with `SHOW_CODEWRX_BADGES = false`, and keep the line `export const REMIX_REPOSITORY_URL: string = "…";` in that exact form, because Share writes it before it builds.
@@ -131,6 +139,25 @@ relitigate settled choices. Append new entries; supersede rather than delete._
   - `GameManager.EstablishToolkitGlobals` is `public static`, so the game mode sets up the toolkit globals before it
     loads the arena (D14).
   - HMR uses Vite's defaults locally and `wss` on 443 only in a hosted preview, as in PhaserTemplate and ThreeTemplate.
+- **Toolkit globals in production builds (2026-12-21):** `vite-toolkit-globals.ts` marks the toolkit's index module as
+  having side effects. Without it a published game could not load any exported scene with a script bundle; importing the
+  index alone (the earlier approach) kept its exports but not the statements that set the globals.
+
+- **Under Construction Home and shared loading screens (2026-12-22):** the six codewrx starters share one landing page and
+  one set of loading screens; only the logo and the starter scene differ.
+  - Home (`src/pages/Home.tsx`, `Home.css`) is the same page in all six: the centered platform logo and an "Under
+    Construction" link at the bottom that opens the starter scene. Its click handler is
+    the recipe for starting a game (`navigate('/play', …)`), written for this platform. Nothing else is on the page. A game
+    replaces it.
+  - `src/chrome/splash.css` is byte-identical in all six and styles both the preloader and the splash. Both draw
+    `src/assets/babylon.png` with the `.splash-logo-image` rule (180 × 208 artwork, 150 px wide, centered), so the logo does not
+    move when the splash takes over. Change the logo's size or place only in that rule.
+  - `index.html` links `splash.css` and marks the /play page (`play-route`), so the page has the splash background before
+    React draws. The splash background is `--splash-background`; the viewer's CSS repeats its color.
+  - The overlay is below the splash (z-index 1002 and 9999).
+  - The starter scene is `public/samples/under-construction/`: the Unity scene exported with the Babylon Toolkit (`underconstruction.gz.glb`, its script bundle, light probes and color tables).
+    `src/config/underConstruction.ts` (the same file in all six) builds its URLs. `VITE_UNDER_CONSTRUCTION_URL`, the address of
+    a copy of that folder, replaces the local folder. README.md lists the headers such a host must send.
 
 ## Dependencies  _(current-state — replace/merge)_
 _Runtime and build dependencies with versions, and why each is here. Nothing new
@@ -141,7 +168,7 @@ lands without an entry._
   (`@babylonjs-toolkit/next/contentinstaller`, `workers/bt-content-worker.js`). No new dependency for the installer.
 - **@colyseus/sdk** `^0.18.10` — the Colyseus client the toolkit's `ColyseusTransport` uses; loaded only by the
   networked sample (dynamic import, own `colyseus` chunk).
-- **@codewrx/discord-game-server** `3.1.1` (dev) — the local game server behind `npm run game-server`; it hosts the
+- **@codewrx/discord-game-server** `3.3.0` (dev) — the local game server behind `npm run game-server`; it hosts the
   networked sample's dedicated scene on its built-in Babylon runtime.
 
 ---

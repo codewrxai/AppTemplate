@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { babylonLogo, spinnerLogo } from "./loading";
+import { babylonLogo, spinnerLogo, PLATFORM_NAME } from "./loading";
 import GameManager from "../babylon/globals";
 import { SceneManager } from "@babylonjs-toolkit/next/scenemanager";
 import "./splash.css";
@@ -40,8 +40,6 @@ const toSentenceCase = (text: string): string => {
 };
 
 function SplashScreen() {
-  const logoSrc = babylonLogo;
-  const spinnerSrc = spinnerLogo;
   const [statusText, setStatusText] = useState<string>("Loading Scene ...");
   const [detailsText, setDetailsText] = useState<string>("");
   // The bar's whole percent (0-100), or null before the first value: kept as the shown integer so React skips the re-render
@@ -83,116 +81,36 @@ function SplashScreen() {
   }, []);
 
   const percent: number | null = progressPercent;
+  // The toolkit runtime finds, updates and fades this splash through its xbabylonjs* element ids: keep them.
   return (
     <div className="splash" id="xbabylonjsSplashScreen">
+      <img id="xbabylonjsLoadingImage" className="splash-logo-image" src={babylonLogo} width={180} height={208} decoding="sync" alt={`${PLATFORM_NAME} logo`} />
+      <div className="splash-spinner-frame">
+        <img id="xbabylonjsLoadingSpinner" className="splash-spinner" src={spinnerLogo} width={320} height={320} decoding="sync" alt="" />
+      </div>
       <div
-        id="xbabylonjsLoadingDiv"
-        style={{
-          backgroundColor: "#2A2342",
-          pointerEvents: "none",
-          display: "grid",
-          gridTemplateRows: "100%",
-          gridTemplateColumns: "100%",
-          justifyItems: "center",
-          alignItems: "center",
-          zIndex: 10001,
-          position: "absolute",
-          inset: 0,
-        }}
+        className="splash-status"
+        id="xbabylonjsLoadingTextDiv"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent ?? undefined}
+        aria-valuetext={statusText}
       >
-        <div
-          id="xbabylonjsStatusTextDiv"
-          style={{
-            position: "absolute",
-            right: "18px",
-            bottom: "12px",
-            fontFamily: "Arial",
-            fontSize: "12px",
-            color: "white",
-            textAlign: "right",
-            zIndex: 2,
-            opacity: 0.9,
-            letterSpacing: "0.3px",
-          }}
-        >
-         {detailsText}
-        </div>
-        <div
-          id="xbabylonjsLoadingTextDiv"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent ?? undefined}
-          aria-valuetext={statusText}
-          style={{
-            position: "absolute",
-            left: "50%",
-            top: "50%",
-            marginTop: "180px",
-            transform: "translateX(-50%)",
-            width: "min(320px, calc(100% - 32px))",
-            fontFamily: "Arial",
-            fontSize: "14px",
-            color: "white",
-            textAlign: "center",
-            zIndex: 1,
-          }}
-        >
-          <div style={{ minHeight: "18px", marginBottom: "10px", letterSpacing: "0.3px" }}>{statusText}</div>
-          <div className="splash-progress">
-            {/* scaled, never resized: a progress update re-lays out nothing. The key gives the determinate bar its own element,
-                so it does not transition in from the indeterminate slide's last position */}
-            <div
-              key={(percent == null) ? "indeterminate" : "determinate"}
-              className={(percent == null) ? "splash-progress-fill splash-progress-indeterminate" : "splash-progress-fill"}
-              style={(percent == null) ? undefined : { transform: `scaleX(${percent / 100})` }}
-            />
-          </div>
-        </div>
-        <img
-          id="xbabylonjsLoadingImage"
-          src={logoSrc}
-          alt="Babylon loading logo"
-          style={{
-            width: "150px",
-            gridColumn: 1,
-            gridRow: 1,
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            position: "absolute",
-          }}
-        />
-        <div
-          style={{
-            width: "320px",
-            height: "320px",
-            gridColumn: 1,
-            gridRow: 1,
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            position: "absolute",
-            display: "grid",
-            placeItems: "center",
-          }}
-        >
-          <img
-            id="xbabylonjsLoadingSpinner"
-            src={spinnerSrc}
-            alt="Babylon loading spinner"
-            style={{
-              width: "320px",
-              height: "320px",
-              animation: "spin1 0.75s infinite linear",
-              transformOrigin: "50% 50%",
-              willChange: "transform", // Note: own compositor layer from the first frame, so the spin never waits on the main thread
-            }}
+        <div className="splash-status-text">{statusText}</div>
+        <div className="splash-progress">
+          {/* scaled, never resized: a progress update re-lays out nothing. The key gives the determinate bar its own element,
+              so it does not transition in from the indeterminate slide's last position */}
+          <div
+            key={(percent == null) ? "indeterminate" : "determinate"}
+            className={(percent == null) ? "splash-progress-fill splash-progress-indeterminate" : "splash-progress-fill"}
+            style={(percent == null) ? undefined : { transform: `scaleX(${percent / 100})` }}
           />
         </div>
       </div>
+      <div className="splash-corner" id="xbabylonjsStatusTextDiv">{detailsText}</div>
     </div>
-  )
+  );
 }
 
 export default SplashScreen;

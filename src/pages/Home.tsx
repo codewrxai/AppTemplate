@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { babylonLogo } from '../chrome/loading';
 import { useUnifiedNavigation } from '../babylon/system/platform';
 import { ContentInstallPanel, useContentInstaller } from '../chrome/content-installer';
+import { underConstructionUrl } from '../config/underConstruction';
 import './Home.css'
 
 function Home() {
@@ -27,7 +28,7 @@ function Home() {
   const handleButtonClick = () => {
     navigate('/play', {
       gameMode: 'DefaultGameMode',
-      sceneUrl: 'https://repo.babylontoolkit.com/playground/underconstruction.gz.gltf',
+      sceneUrl: underConstructionUrl('underconstruction.gz.glb'),
     });
   };
 

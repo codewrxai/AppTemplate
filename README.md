@@ -189,6 +189,22 @@ A manifest that arrives before its files, or a stale cached manifest, makes play
 * **Default Starter Project**: `https://github.com/codewrxai/AppTemplate.git`
 * **Other Game Engine Platforms**: `https://github.com/codewrxai/ThreeTemplate.git`, `https://github.com/codewrxai/UnityTemplate.git`, `https://github.com/codewrxai/UnrealTemplate.git`
 
+## The starter scene
+
+Home's **Under Construction** link opens the starter scene in `public/samples/under-construction/`: the Unity scene exported with the Babylon Toolkit (`underconstruction.gz.glb`, its script bundle, light probes and color tables).
+
+To load it from somewhere else, such as an S3 bucket, copy that folder there and set its address in `.env` (see
+`.env.example`), then restart the dev server or build again:
+
+```bash
+VITE_UNDER_CONSTRUCTION_URL=https://your-bucket.example.com/under-construction/
+```
+
+The host must allow this site to read the files (CORS: `Access-Control-Allow-Origin` for `GET`), which an S3 bucket's CORS setting does. Store
+every file with `.gz.` in its name with `Content-Encoding: gzip`.
+
+To start your own game instead, change the `navigate('/play', …)` call in `src/pages/Home.tsx`.
+
 ## Networking
 
 | Path | What it is |
