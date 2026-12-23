@@ -2,8 +2,11 @@ import babylonLogo from '../assets/babylon.png';
 import spinnerLogo from '../assets/spinner.png';
 import './splash.css';
 
-/** The game platform's name, shown on Home and in the logo's alternative text. */
+/** The game platform's name, shown in the game's overlay and in the logo's alternative text. */
 export const PLATFORM_NAME: string = 'BabylonJS';
+
+/** The game platform's color, the Babylon Toolkit orange: the PLAY button on Home and the codewrx badge use it. */
+export const PLATFORM_COLOR: string = '#E0684B';
 
 /**
  * The preloader: the `Suspense` fallback shown while the /play route's code downloads. It is the splash without its

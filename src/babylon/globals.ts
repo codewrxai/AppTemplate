@@ -47,6 +47,7 @@ class GameManager {
             await GameManager.LoadProjectScriptBundle(scriptBundle);
         }
         await import("./classes/DefaultGameMode");
+        await import("./classes/UnderConstruction");
         await import("./classes/FreeCameraMode");
         await import("./classes/PlayerControllerDemo");
         await import("./classes/PlaygroundDemoScene");

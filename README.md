@@ -191,7 +191,7 @@ A manifest that arrives before its files, or a stale cached manifest, makes play
 
 ## The starter scene
 
-Home's **Under Construction** link opens the starter scene in `public/samples/under-construction/`: the Unity scene exported with the Babylon Toolkit (`underconstruction.gz.glb`, its script bundle, light probes and color tables).
+Home's **PLAY** button opens the starter scene in `public/samples/under-construction/`: the Unity scene exported with the Babylon Toolkit (`underconstruction.gz.glb`, its script bundle, light probes and color tables).
 
 To load it from somewhere else, such as an S3 bucket, copy that folder there and set its address in `.env` (see
 `.env.example`), then restart the dev server or build again:
