@@ -13,7 +13,7 @@
     "game-server": "node server/start-game-server.mjs"
   },
   "dependencies": {
-    "@babylonjs-toolkit/next": "9.40.11",
+    "@babylonjs-toolkit/next": "9.40.100",
     "@babylonjs/addons": "9.40.0",
     "@babylonjs/core": "9.40.0",
     "@babylonjs/gui": "9.40.0",
@@ -22,7 +22,7 @@
     "@babylonjs/loaders": "9.40.0",
     "@babylonjs/materials": "9.40.0",
     "@babylonjs/serializers": "9.40.0",
-    "@codewrx/discord-game-client": "3.3.3",
+    "@codewrx/discord-game-client": "3.3.4",
     "@colyseus/sdk": "^0.18.10",
     "abitbol": "^1.0.3",
     "navcat": "^0.1.1",
@@ -48,8 +48,8 @@
     "@tybys/wasm-util": "0.10.4"
   },
   "devDependencies": {
-    "@codewrx/discord-game-server": "3.3.3",
-    "@codewrx/kie-image-mcp": "3.3.3",
+    "@codewrx/discord-game-server": "3.3.4",
+    "@codewrx/kie-image-mcp": "3.3.4",
     "@eslint/js": "^10.0.1",
     "@rolldown/binding-wasm32-wasi": "1.2.11",
     "@types/node": "^24.12.2",
