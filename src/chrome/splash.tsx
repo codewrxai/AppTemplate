@@ -1,26 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { babylonLogo, spinnerLogo, PLATFORM_NAME } from "./loading";
+import { babylonLogo, spinnerLogo, DOWNLOADING_TEXT, PLATFORM_NAME } from "./loading";
 import GameManager from "../babylon/globals";
 import { SceneManager } from "@babylonjs-toolkit/next/scenemanager";
 import "./splash.css";
 
+/** What the splash reads from an "OnLoadProgress" message: its text (the bar follows the toolkit's overall progress). */
 type AssetProgressMessage = {
-  assetName?: string;
-  fileName?: string;
-  rootPath?: string;
-  sceneFile?: string;
-  loadedBytes?: number;
-  totalBytes?: number;
-  percent?: number;
-  aggregateLoadedBytes?: number;
-  aggregateTotalBytes?: number;
-  aggregatePercent?: number;
-  completedAssets?: number;
-  totalAssets?: number;
-  overallPercent?: number;
-  dependencyUrl?: string;
   message?: string;
 };
 
@@ -39,39 +26,40 @@ const toSentenceCase = (text: string): string => {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 };
 
+/**
+ * The splash over the canvas while a scene loads. It takes over from the preloader without anything moving, and its bar
+ * goes from 0 to 100 once, following the toolkit's overall progress. All motion is CSS; progress arrives as events.
+ */
 function SplashScreen() {
   const [statusText, setStatusText] = useState<string>("Loading Scene ...");
-  const [detailsText, setDetailsText] = useState<string>("");
-  // The bar's whole percent (0-100), or null before the first value: kept as the shown integer so React skips the re-render
-  // when a progress event does not change what the bar shows (the download fires many events a second)
-  const [progressPercent, setProgressPercent] = useState<number | null>(null);
+  const [detailsText, setDetailsText] = useState<string>(DOWNLOADING_TEXT);
+  // The bar's whole percent (0-100): kept as the shown integer so React skips the re-render when a progress event does
+  // not change what the bar shows
+  const [progressPercent, setProgressPercent] = useState<number>(0);
   useEffect(() => {
-    // the toolkit's own scene build stages (BUILDING SCENE NN%, SETTING UP SCENE) take over the status line and bar once the
-    // scene file has downloaded, instead of the download percent sitting at 100% (runtime 9.29+)
+    // The toolkit owns the status line and the bar for the whole load. Its progress is one overall value from the download
+    // to the reveal, so it is the only one the bar shows: the scene file's own download percent reaches 100 long before
+    // the load is done, and showing it too made the bar jump ahead and start over.
     (SceneManager as any).HostDefersSceneStatus = true;
-    let loaderState: number = -1;
-    // 1. the scene file download (glTF + bin), posted by the scene viewer and GameManager.PostProgressStatus - until the toolkit
-    // posts its own stages (a loader state from 1 on): later download events would overwrite them
-    const onLoadProgress = (data: AssetProgressMessage) => {
-      if (data == null || loaderState >= 1) return;
-      if (data.message != null) setStatusText(data.message);
-      const percent = data.overallPercent ?? data.percent;
-      if (typeof percent === "number" && isFinite(percent)) setProgressPercent(Math.round(Math.max(0, Math.min(100, percent))));
+    let hasToolkitStatus: boolean = false;
+    // 1. status text from the scene viewer and GameManager.PostProgressStatus, until the toolkit reports
+    const onLoadProgress = (data: AssetProgressMessage): void => {
+      if (data?.message == null || hasToolkitStatus) return;
+      setStatusText(data.message);
     };
     GameManager.EventBus.OnMessage<AssetProgressMessage>("OnLoadProgress", onLoadProgress);
-    // 2. the toolkit asset preloader that runs after the download: terrains, skins, probes, audio (runtime 9.29+)
-    // terrain stages and asset counts report their own fractions while the preloader runs: the bar only moves forward
-    // within one loading state and starts over when the state changes
+    // 2. the toolkit's report of the whole load; the bar only ever moves forward
     const loaderStatus: any = (SceneManager as any).OnLoaderStatusObservable;
     const observer: any = (loaderStatus != null) ? loaderStatus.add((data: LoaderStatus) => {
       if (data == null) return;
-      if (data.status != null && data.status !== "") setStatusText(toSentenceCase(data.status));
+      if (data.status != null && data.status !== "") {
+        hasToolkitStatus = true;
+        setStatusText(toSentenceCase(data.status));
+      }
       if (data.details != null) setDetailsText(toSentenceCase(data.details));
       if (typeof data.progress === "number" && isFinite(data.progress)) {
-        const value = Math.round(Math.max(0, Math.min(1, data.progress)) * 100);
-        const restart = (data.state !== loaderState);
-        loaderState = data.state;
-        setProgressPercent((previous) => (restart || previous == null) ? value : Math.max(previous, value));
+        const reportedPercent: number = Math.round(Math.max(0, Math.min(1, data.progress)) * 100);
+        setProgressPercent((shownPercent: number) => Math.max(shownPercent, reportedPercent));
       }
     }) : null;
     return () => {
@@ -80,7 +68,6 @@ function SplashScreen() {
     };
   }, []);
 
-  const percent: number | null = progressPercent;
   // The toolkit runtime finds, updates and fades this splash through its xbabylonjs* element ids: keep them.
   return (
     <div className="splash" id="xbabylonjsSplashScreen">
@@ -94,18 +81,13 @@ function SplashScreen() {
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={percent ?? undefined}
+        aria-valuenow={progressPercent}
         aria-valuetext={statusText}
       >
         <div className="splash-status-text">{statusText}</div>
         <div className="splash-progress">
-          {/* scaled, never resized: a progress update re-lays out nothing. The key gives the determinate bar its own element,
-              so it does not transition in from the indeterminate slide's last position */}
-          <div
-            key={(percent == null) ? "indeterminate" : "determinate"}
-            className={(percent == null) ? "splash-progress-fill splash-progress-indeterminate" : "splash-progress-fill"}
-            style={(percent == null) ? undefined : { transform: `scaleX(${percent / 100})` }}
-          />
+          {/* scaled, never resized: a progress update re-lays out nothing */}
+          <div className="splash-progress-fill" style={{ transform: `scaleX(${progressPercent / 100})` }} />
         </div>
       </div>
       <div className="splash-corner" id="xbabylonjsStatusTextDiv">{detailsText}</div>
